@@ -1,0 +1,991 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ClearSight — Cataract Early Detection</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,500;0,700;1,500&family=Plus+Jakarta+Sans:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@1.3.1/dist/tf.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@teachablemachine/image@0.8/dist/teachablemachine-image.min.js"></script>
+<style>
+:root{--teal:#0d8c7a;--teal-dark:#086b5c;--teal-pale:#e6f5f2;--teal-mid:#b2dfd8;--red:#e05252;--green:#2ea878;--ink:#0e1c1a;--mist:#f4faf8;--border:#d0ebe5;--muted:#6b8f8a;--shadow:0 4px 24px rgba(13,140,122,.08);--shadow-lg:0 12px 48px rgba(13,140,122,.15)}
+/* Font size scaling — applied via body class */
+body.font-lg .card-title { font-size: 24px !important; }
+body.font-xl .card-title { font-size: 30px !important; }
+body.font-lg .card-subtitle { font-size: 18px !important; }
+body.font-xl .card-subtitle { font-size: 22px !important; }
+body.font-lg .upload-title { font-size: 22px !important; }
+body.font-xl .upload-title { font-size: 28px !important; }
+body.font-lg .upload-hint { font-size: 17px !important; }
+body.font-xl .upload-hint { font-size: 21px !important; }
+body.font-lg .tip { font-size: 15px !important; }
+body.font-xl .tip { font-size: 19px !important; }
+body.font-lg .q-num { font-size: 14px !important; }
+body.font-xl .q-num { font-size: 18px !important; }
+body.font-lg .q-text { font-size: 21px !important; line-height: 1.6 !important; }
+body.font-xl .q-text { font-size: 27px !important; line-height: 1.6 !important; }
+body.font-lg .q-opt { font-size: 17px !important; padding: 16px !important; }
+body.font-xl .q-opt { font-size: 22px !important; padding: 20px !important; }
+body.font-lg .qa-intro-text { font-size: 18px !important; }
+body.font-xl .qa-intro-text { font-size: 23px !important; }
+body.font-lg .btn-analyze { font-size: 21px !important; padding: 22px !important; }
+body.font-xl .btn-analyze { font-size: 27px !important; padding: 26px !important; }
+body.font-lg .btn-submit { font-size: 20px !important; padding: 20px !important; }
+body.font-xl .btn-submit { font-size: 25px !important; padding: 24px !important; }
+body.font-lg .btn-restart { font-size: 18px !important; padding: 18px !important; }
+body.font-xl .btn-restart { font-size: 22px !important; padding: 22px !important; }
+body.font-lg .result-label { font-size: 34px !important; }
+body.font-xl .result-label { font-size: 42px !important; }
+body.font-lg .result-sublabel { font-size: 18px !important; }
+body.font-xl .result-sublabel { font-size: 22px !important; }
+body.font-lg .gauge-num { font-size: 52px !important; }
+body.font-xl .gauge-num { font-size: 64px !important; }
+body.font-lg .gauge-unit { font-size: 17px !important; }
+body.font-xl .gauge-unit { font-size: 21px !important; }
+body.font-lg .gauge-caption { font-size: 16px !important; }
+body.font-xl .gauge-caption { font-size: 20px !important; }
+body.font-lg .exp-box h3 { font-size: 22px !important; }
+body.font-xl .exp-box h3 { font-size: 28px !important; }
+body.font-lg .exp-box p { font-size: 19px !important; line-height: 1.9 !important; }
+body.font-xl .exp-box p { font-size: 24px !important; line-height: 2.0 !important; }
+body.font-lg .advice-icon { font-size: 30px !important; }
+body.font-xl .advice-icon { font-size: 38px !important; }
+body.font-lg .advice-title { font-size: 17px !important; }
+body.font-xl .advice-title { font-size: 21px !important; }
+body.font-lg .advice-text { font-size: 15px !important; }
+body.font-xl .advice-text { font-size: 19px !important; }
+body.font-lg .clinic-name { font-size: 18px !important; }
+body.font-xl .clinic-name { font-size: 22px !important; }
+body.font-lg .clinic-addr { font-size: 16px !important; }
+body.font-xl .clinic-addr { font-size: 20px !important; }
+body.font-lg .clinic-tag { font-size: 14px !important; padding: 4px 10px !important; }
+body.font-xl .clinic-tag { font-size: 17px !important; padding: 6px 12px !important; }
+body.font-lg .disclaimer { font-size: 15px !important; }
+body.font-xl .disclaimer { font-size: 19px !important; }
+body.font-lg .voice-btn { font-size: 19px !important; padding: 18px 22px !important; }
+body.font-xl .voice-btn { font-size: 23px !important; padding: 22px 26px !important; }
+body.font-lg .booking-btn-title { font-size: 18px !important; }
+body.font-xl .booking-btn-title { font-size: 22px !important; }
+body.font-lg .booking-btn-sub { font-size: 14px !important; }
+body.font-xl .booking-btn-sub { font-size: 17px !important; }
+body.font-lg .model-info { font-size: 14px !important; }
+body.font-xl .model-info { font-size: 17px !important; }
+body.font-lg .astep { font-size: 15px !important; }
+body.font-xl .astep { font-size: 18px !important; }
+body.font-lg .analyzing-text { font-size: 20px !important; }
+body.font-xl .analyzing-text { font-size: 25px !important; }
+body.font-lg .analyzing-sub { font-size: 16px !important; }
+body.font-xl .analyzing-sub { font-size: 20px !important; }
+body.font-lg .hero h1 { font-size: clamp(34px, 6vw, 56px) !important; }
+body.font-xl .hero h1 { font-size: clamp(40px, 7vw, 64px) !important; }
+body.font-lg .hero p { font-size: 20px !important; }
+body.font-xl .hero p { font-size: 24px !important; }
+body.font-lg .stat-num { font-size: 34px !important; }
+body.font-xl .stat-num { font-size: 42px !important; }
+body.font-lg .step-label { font-size: 13px !important; }
+body.font-xl .step-label { font-size: 16px !important; }
+body.font-lg .error-box { font-size: 16px !important; }
+body.font-xl .error-box { font-size: 20px !important; }
+/* Header controls */
+.header-controls{display:flex;align-items:center;gap:8px;margin-left:auto}
+.ctrl-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:20px;padding:5px 12px;font-size:12px;font-weight:700;cursor:pointer;font-family:inherit;transition:all .2s;white-space:nowrap}
+.ctrl-btn:hover{background:rgba(255,255,255,.2)}
+.ctrl-btn.active{background:var(--teal);border-color:var(--teal)}
+.font-btns{display:flex;gap:4px}
+.font-btn{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2);color:#fff;border-radius:8px;padding:4px 9px;cursor:pointer;font-family:inherit;font-weight:700;transition:all .2s}
+.font-btn:hover{background:rgba(255,255,255,.2)}
+.font-btn.active{background:var(--teal);border-color:var(--teal)}
+/* Voice button on results */
+.voice-btn{display:flex;align-items:center;gap:8px;width:100%;padding:14px 20px;background:linear-gradient(135deg,#1a1a2e,#16213e);color:#fff;border:none;border-radius:14px;font-size:15px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .2s;margin-bottom:14px}
+.voice-btn:hover{opacity:.85}
+.voice-btn.speaking{background:linear-gradient(135deg,var(--teal-dark),var(--teal));animation:pulse 1.5s ease-in-out infinite}
+@keyframes pulse{0%,100%{opacity:1}50%{opacity:.7}}
+/* HA Booking section */
+.booking-section{background:#fff;border-radius:16px;padding:22px;margin-bottom:16px;box-shadow:var(--shadow)}
+.booking-section h3{font-family:'Playfair Display',serif;font-size:17px;margin-bottom:6px;display:flex;align-items:center;gap:8px}
+.booking-section p{font-size:13px;color:var(--muted);margin-bottom:14px;line-height:1.6}
+.booking-btn{display:flex;align-items:center;gap:10px;width:100%;padding:14px 18px;background:var(--teal-pale);border:1.5px solid var(--teal-mid);border-radius:12px;font-size:14px;font-weight:600;color:var(--teal-dark);cursor:pointer;font-family:inherit;transition:all .2s;text-decoration:none;margin-bottom:10px}
+.booking-btn:hover{background:var(--teal);color:#fff;border-color:var(--teal)}
+.booking-btn-icon{font-size:20px;flex-shrink:0}
+.booking-btn-text{text-align:left}
+.booking-btn-title{display:block;font-size:14px;font-weight:700}
+.booking-btn-sub{display:block;font-size:11px;opacity:.75;margin-top:1px}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth}
+body{font-family:'Plus Jakarta Sans',sans-serif;background:var(--mist);color:var(--ink);min-height:100vh}
+header{background:var(--ink);padding:16px 32px;display:flex;align-items:center;gap:12px;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(0,0,0,.3)}
+.logo{display:flex;align-items:center;gap:10px}
+.logo-eye{width:36px;height:36px;background:linear-gradient(135deg,var(--teal),#0ad4b8);border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:17px}
+.logo-name{font-family:'Playfair Display',serif;color:#fff;font-size:20px}
+.logo-name span{color:#0ad4b8}
+.header-tag{margin-left:auto;font-size:11px;color:rgba(255,255,255,.4);background:rgba(255,255,255,.07);padding:4px 12px;border-radius:20px;letter-spacing:.8px;text-transform:uppercase}
+.hero{background:linear-gradient(160deg,#0e1c1a 0%,#12302b 60%,#0d4a3e 100%);padding:56px 32px 48px;text-align:center;position:relative;overflow:hidden}
+.hero::before{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 60% 40%,rgba(10,212,184,.12) 0%,transparent 65%)}
+.hero-badge{display:inline-flex;align-items:center;gap:6px;background:rgba(10,212,184,.12);border:1px solid rgba(10,212,184,.25);color:#0ad4b8;font-size:12px;font-weight:600;padding:6px 14px;border-radius:20px;letter-spacing:.5px;margin-bottom:22px;position:relative}
+.hero h1{font-family:'Playfair Display',serif;font-size:clamp(28px,5vw,46px);color:#fff;line-height:1.15;margin-bottom:16px;position:relative}
+.hero h1 em{color:#0ad4b8;font-style:italic}
+.hero p{color:rgba(255,255,255,.6);font-size:16px;max-width:500px;margin:0 auto 32px;line-height:1.7;position:relative}
+.stats{display:flex;justify-content:center;gap:48px;position:relative}
+.stat-num{font-family:'Playfair Display',serif;font-size:28px;color:#0ad4b8;display:block}
+.stat-lbl{font-size:11px;color:rgba(255,255,255,.45);margin-top:2px;text-transform:uppercase;letter-spacing:.6px}
+.steps-bar{background:#fff;border-bottom:1px solid var(--border);padding:0 32px;display:flex;justify-content:center}
+.steps{display:flex;max-width:600px;width:100%}
+.step{flex:1;display:flex;flex-direction:column;align-items:center;padding:14px 8px;position:relative;opacity:.35;transition:opacity .3s}
+.step.active{opacity:1}
+.step.done{opacity:.7}
+.step-dot{width:30px;height:30px;border-radius:50%;background:var(--border);display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;color:var(--muted);margin-bottom:5px;transition:all .3s}
+.step.active .step-dot{background:var(--teal);color:#fff;box-shadow:0 0 0 4px var(--teal-pale)}
+.step.done .step-dot{background:var(--green);color:#fff}
+.step-label{font-size:10px;font-weight:600;color:var(--muted);text-align:center}
+.step.active .step-label{color:var(--teal)}
+.step::after{content:'';position:absolute;top:29px;left:calc(50% + 17px);width:calc(100% - 34px);height:2px;background:var(--border)}
+.step:last-child::after{display:none}
+.step.done::after{background:var(--green)}
+.content{max-width:700px;margin:0 auto;padding:36px 20px 80px}
+.card{background:#fff;border-radius:20px;box-shadow:var(--shadow);overflow:hidden;margin-bottom:20px}
+.card-header{padding:22px 26px 18px;border-bottom:1px solid var(--teal-pale);display:flex;align-items:center;gap:12px}
+.card-icon{width:42px;height:42px;background:var(--teal-pale);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:19px;flex-shrink:0}
+.card-title{font-family:'Playfair Display',serif;font-size:19px;color:var(--ink)}
+.card-subtitle{font-size:13px;color:var(--muted);margin-top:2px}
+.card-body{padding:26px}
+.upload-zone{border:2px dashed var(--teal-mid);border-radius:16px;padding:44px 28px;text-align:center;cursor:pointer;transition:all .25s;background:var(--teal-pale)}
+.upload-zone:hover,.upload-zone.dragover{border-color:var(--teal);background:#d5f0eb;transform:scale(1.01)}
+.upload-icon{font-size:44px;margin-bottom:14px;display:block}
+.upload-title{font-size:17px;font-weight:700;color:var(--teal-dark);margin-bottom:8px}
+.upload-hint{font-size:13px;color:var(--muted);line-height:1.6}
+.upload-tips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:18px;text-align:left}
+.tip{background:#fff;border-radius:10px;padding:10px 12px;font-size:12px;color:var(--muted);display:flex;gap:8px;align-items:flex-start}
+.upload-btn{display:inline-flex;align-items:center;gap:8px;margin-top:22px;background:var(--teal);color:#fff;padding:13px 30px;border-radius:50px;font-weight:700;font-size:15px;cursor:pointer;transition:all .2s;border:none;font-family:inherit}
+.upload-btn:hover{background:var(--teal-dark);transform:translateY(-1px)}
+#fileInput{display:none}
+.preview-wrap{display:none;border-radius:16px;overflow:hidden;position:relative}
+.preview-wrap img{width:100%;max-height:300px;object-fit:cover;display:block}
+.preview-overlay{position:absolute;bottom:0;left:0;right:0;background:linear-gradient(transparent,rgba(14,28,26,.85));padding:18px;display:flex;align-items:center;justify-content:space-between}
+.preview-name{color:#fff;font-size:13px;font-weight:600}
+.btn-retake{background:rgba(255,255,255,.2);border:1px solid rgba(255,255,255,.3);color:#fff;padding:6px 14px;border-radius:20px;font-size:12px;cursor:pointer;font-family:inherit;font-weight:600}
+.btn-retake:hover{background:rgba(255,255,255,.35)}
+.btn-analyze{width:100%;padding:18px;background:linear-gradient(135deg,var(--teal) 0%,#0ad4b8 100%);color:#fff;border:none;border-radius:14px;font-size:17px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .25s;display:flex;align-items:center;justify-content:center;gap:10px;margin-top:20px;box-shadow:0 4px 20px rgba(13,140,122,.35)}
+.btn-analyze:hover:not(:disabled){transform:translateY(-2px);box-shadow:0 8px 28px rgba(13,140,122,.45)}
+.btn-analyze:disabled{opacity:.4;cursor:not-allowed;transform:none}
+.analyzing{display:none;text-align:center;padding:36px}
+.spinner{width:52px;height:52px;border:4px solid var(--teal-pale);border-top-color:var(--teal);border-radius:50%;animation:spin .9s linear infinite;margin:0 auto 18px}
+@keyframes spin{to{transform:rotate(360deg)}}
+.analyzing-text{font-size:16px;font-weight:600;color:var(--teal)}
+.analyzing-sub{font-size:13px;color:var(--muted);margin-top:6px}
+.astep{font-size:12px;color:var(--muted);padding:5px 0;transition:color .3s}
+.astep.active{color:var(--teal);font-weight:600}
+.astep.done{color:var(--green)}
+.error-box{background:#fff5f5;border:1px solid #fed7d7;border-radius:12px;padding:14px 18px;font-size:13px;color:#c53030;margin-bottom:16px;display:none;line-height:1.6}
+#qaSection{display:none}
+.qa-intro{background:linear-gradient(135deg,#fff8e6,#fff3d4);border:1px solid #f5d88a;border-radius:14px;padding:18px;margin-bottom:20px;display:flex;gap:12px;align-items:flex-start}
+.qa-intro-icon{font-size:24px;flex-shrink:0}
+.qa-intro-text{font-size:14px;color:#7a5500;line-height:1.6}
+.qa-intro-text strong{display:block;font-size:15px;margin-bottom:3px}
+.qcard{background:#fff;border:1.5px solid var(--border);border-radius:16px;padding:22px;margin-bottom:14px;transition:border-color .2s}
+.qcard.answered{border-color:var(--teal)}
+.q-num{font-size:11px;font-weight:700;color:var(--teal);letter-spacing:.8px;text-transform:uppercase;margin-bottom:8px}
+.q-text{font-size:16px;font-weight:600;color:var(--ink);line-height:1.5;margin-bottom:16px}
+.q-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.q-opt{padding:11px 14px;border:2px solid var(--border);border-radius:10px;font-size:13px;font-weight:500;cursor:pointer;transition:all .2s;text-align:center;background:var(--mist);font-family:inherit;color:var(--ink)}
+.q-opt:hover{border-color:var(--teal);background:var(--teal-pale)}
+.q-opt.selected{border-color:var(--teal);background:var(--teal);color:#fff}
+.btn-submit{width:100%;padding:16px;background:var(--ink);color:#fff;border:none;border-radius:12px;font-size:16px;font-weight:700;font-family:inherit;cursor:pointer;transition:all .2s;margin-top:6px;display:flex;align-items:center;justify-content:center;gap:8px}
+.btn-submit:hover:not(:disabled){background:var(--teal-dark)}
+.btn-submit:disabled{opacity:.4;cursor:not-allowed}
+#resultSection{display:none}
+.model-info{background:var(--teal-pale);border:1px solid var(--teal-mid);border-radius:12px;padding:12px 16px;margin-bottom:16px;font-size:12px;color:var(--teal-dark);display:flex;align-items:center;gap:8px}
+.result-banner{border-radius:20px;padding:30px;text-align:center;margin-bottom:20px}
+.result-banner.high{background:linear-gradient(135deg,#fef2f2,#fee8e8);border:2px solid #f8bbbb}
+.result-banner.medium{background:linear-gradient(135deg,#fffbeb,#fef3c7);border:2px solid #fcd34d}
+.result-banner.low{background:linear-gradient(135deg,#f0fdf4,#dcfce7);border:2px solid #86efac}
+.result-emoji{font-size:48px;margin-bottom:10px;display:block}
+.result-label{font-family:'Playfair Display',serif;font-size:26px;margin-bottom:6px}
+.result-banner.high .result-label{color:#b91c1c}
+.result-banner.medium .result-label{color:#92400e}
+.result-banner.low .result-label{color:#15803d}
+.result-sublabel{font-size:13px;color:var(--muted);margin-bottom:22px}
+.gauge-wrap{position:relative;width:190px;margin:0 auto 6px}
+.gauge-svg{width:100%}
+.gauge-pct{position:absolute;top:50%;left:50%;transform:translate(-50%,-28%);text-align:center}
+.gauge-num{font-family:'Playfair Display',serif;font-size:38px;font-weight:700;line-height:1}
+.gauge-unit{font-size:13px;color:var(--muted);font-weight:500}
+.gauge-caption{font-size:12px;color:var(--muted);margin-top:4px}
+.exp-box{background:#fff;border-radius:16px;padding:22px;margin-bottom:18px;box-shadow:var(--shadow)}
+.exp-box h3{font-family:'Playfair Display',serif;font-size:17px;margin-bottom:10px}
+.exp-box p{font-size:15px;line-height:1.7;color:#2a4542}
+.advice-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:20px}
+.advice-item{background:#fff;border-radius:14px;padding:16px;box-shadow:var(--shadow)}
+.advice-icon{font-size:22px;margin-bottom:6px}
+.advice-title{font-size:13px;font-weight:700;color:var(--ink);margin-bottom:4px}
+.advice-text{font-size:12px;color:var(--muted);line-height:1.5}
+.clinics-section{display:none;margin-bottom:20px}
+.clinics-hdr{display:flex;align-items:center;gap:10px;margin-bottom:14px}
+.clinics-hdr h3{font-family:'Playfair Display',serif;font-size:19px}
+.clinic-card{background:#fff;border-radius:14px;padding:16px 18px;margin-bottom:10px;box-shadow:var(--shadow);display:flex;align-items:flex-start;gap:12px;cursor:pointer;transition:all .2s;text-decoration:none;color:inherit}
+.clinic-card:hover{transform:translateY(-2px);box-shadow:var(--shadow-lg)}
+.clinic-num{width:30px;height:30px;background:var(--teal);color:#fff;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:13px;font-weight:700;flex-shrink:0}
+.clinic-info{flex:1}
+.clinic-name{font-size:14px;font-weight:700;color:var(--ink);margin-bottom:3px}
+.clinic-addr{font-size:12px;color:var(--muted);margin-bottom:5px}
+.clinic-meta{display:flex;gap:8px;flex-wrap:wrap}
+.clinic-tag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:5px;background:var(--teal-pale);color:var(--teal-dark)}
+.clinic-arrow{color:var(--muted);font-size:16px;margin-top:2px}
+.clinics-loading{text-align:center;padding:28px;color:var(--muted);font-size:14px}
+.mini-spin{width:26px;height:26px;border:3px solid var(--teal-pale);border-top-color:var(--teal);border-radius:50%;animation:spin .9s linear infinite;margin:0 auto 10px}
+.btn-restart{width:100%;padding:14px;border:2px solid var(--border);background:transparent;color:var(--muted);border-radius:12px;font-size:14px;font-weight:600;font-family:inherit;cursor:pointer;transition:all .2s;margin-top:6px}
+.btn-restart:hover{border-color:var(--teal);color:var(--teal)}
+.disclaimer{background:#f8f9fa;border:1px solid #e2e8f0;border-radius:12px;padding:12px 16px;font-size:12px;color:#94a3b8;line-height:1.6;margin-top:20px;text-align:center}
+@media(max-width:540px){.stats{gap:20px}.q-opts{grid-template-columns:1fr}.advice-grid{grid-template-columns:1fr}.upload-tips{grid-template-columns:1fr}.content{padding:20px 14px 60px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo"><div class="logo-eye">👁️</div><div class="logo-name">Clear<span>Sight</span></div></div>
+  <div class="header-controls">
+    <div class="font-btns">
+      <button class="font-btn active" onclick="setFont('sm')" id="fsm">A</button>
+      <button class="font-btn" onclick="setFont('lg')" id="flg">A+</button>
+      <button class="font-btn" onclick="setFont('xl')" id="fxl">A++</button>
+    </div>
+    <button class="ctrl-btn" id="langBtn" onclick="toggleLang()">中文</button>
+  </div>
+</header>
+
+<div class="hero">
+  <div class="hero-badge">🇭🇰 Built for Hong Kong Seniors</div>
+  <h1>Detect Cataracts <em>Early</em>,<br>Protect Your Vision</h1>
+  <p>Upload a photo of your eye. Our AI will screen for cataract signs and guide you to the right care.</p>
+  <div class="stats">
+    <div class="stat"><span class="stat-num">69K</span><div class="stat-lbl">HK Waiting List</div></div>
+    <div class="stat"><span class="stat-num">Early</span><div class="stat-lbl">Detection Saves Sight</div></div>
+    <div class="stat"><span class="stat-num">Free</span><div class="stat-lbl">Always Free</div></div>
+  </div>
+</div>
+
+<div class="steps-bar">
+  <div class="steps">
+    <div class="step active" id="step1"><div class="step-dot">1</div><div class="step-label">Upload Photo</div></div>
+    <div class="step" id="step2"><div class="step-dot">2</div><div class="step-label">AI Scan</div></div>
+    <div class="step" id="step3"><div class="step-dot">3</div><div class="step-label">Questions</div></div>
+    <div class="step" id="step4"><div class="step-dot">4</div><div class="step-label">Results</div></div>
+  </div>
+</div>
+
+<div class="content">
+  <!-- UPLOAD -->
+  <div id="uploadSection">
+    <div class="card">
+      <div class="card-header">
+        <div class="card-icon">📷</div>
+        <div><div class="card-title">Upload Eye Photo</div><div class="card-subtitle">A clear, well-lit close-up of your eye</div></div>
+      </div>
+      <div class="card-body">
+        <div class="upload-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+          <span class="upload-icon">🔍</span>
+          <div class="upload-title">Tap to upload your eye photo</div>
+          <div class="upload-hint">Or drag and drop an image here</div>
+          <div class="upload-tips">
+            <div class="tip"><span>💡</span>Use bright, even lighting</div>
+            <div class="tip"><span>📏</span>Camera close to the eye</div>
+            <div class="tip"><span>👁️</span>Eye fully open &amp; visible</div>
+            <div class="tip"><span>🎯</span>Hold steady, avoid blur</div>
+          </div>
+          <button class="upload-btn" onclick="event.stopPropagation();document.getElementById('fileInput').click()">📁 Choose Photo</button>
+          <input type="file" id="fileInput" accept="image/*" capture="environment">
+        </div>
+        <div class="preview-wrap" id="previewWrap">
+          <img id="previewImg" src="" alt="Eye preview">
+          <div class="preview-overlay">
+            <span class="preview-name" id="previewName">photo.jpg</span>
+            <button class="btn-retake" onclick="resetUpload()">↺ Change Photo</button>
+          </div>
+        </div>
+        <div class="analyzing" id="analyzingSpinner">
+          <div class="spinner"></div>
+          <div class="analyzing-text">Scanning your eye photo...</div>
+          <div class="analyzing-sub">Using your trained Teachable Machine model</div>
+          <div style="margin-top:16px">
+            <div class="astep active" id="as1">⏳ Checking image is an eye...</div>
+            <div class="astep" id="as2">⏳ Loading AI model...</div>
+            <div class="astep" id="as3">🔬 Analysing image...</div>
+            <div class="astep" id="as4">📊 Calculating risk...</div>
+          </div>
+        </div>
+        <div class="error-box" id="errorBox"></div>
+        <button class="btn-analyze" id="analyzeBtn" disabled onclick="analyzeImage()">🔬 Analyse My Eye</button>
+      </div>
+    </div>
+    <div class="disclaimer">⚠️ For early screening only. Not a substitute for professional medical diagnosis. Always consult an eye doctor.</div>
+  </div>
+
+  <!-- Q&A -->
+  <div id="qaSection">
+    <div class="qa-intro">
+      <span class="qa-intro-icon">🔶</span>
+      <div class="qa-intro-text">
+        <strong>A few quick questions</strong>
+        Your photo shows some signs worth investigating further. Please answer these questions for a more accurate assessment.
+      </div>
+    </div>
+    <div id="qContainer"></div>
+    <button class="btn-submit" id="submitBtn" disabled onclick="submitAnswers()">📊 Get My Results →</button>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="resultSection">
+    <div class="model-info">🤖 Analysed using your Teachable Machine model · Combined with symptom assessment</div>
+    <div class="result-banner" id="resBanner">
+      <span class="result-emoji" id="resEmoji">👁️</span>
+      <div class="result-label" id="resLabel">—</div>
+      <div class="result-sublabel" id="resSub"></div>
+      <div class="gauge-wrap">
+        <svg class="gauge-svg" viewBox="0 0 200 120">
+          <path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#e5e7eb" stroke-width="16" stroke-linecap="round"/>
+          <path id="gaugePath" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#e5e7eb" stroke-width="16" stroke-linecap="round" stroke-dasharray="251.2" stroke-dashoffset="251.2"/>
+        </svg>
+        <div class="gauge-pct"><div class="gauge-num" id="gaugeNum">0%</div><div class="gauge-unit">cataract risk</div></div>
+      </div>
+      <div class="gauge-caption" id="gaugeCap"></div>
+    </div>
+    <div class="exp-box"><h3>📋 <span data-en="What This Means" data-zh="結果說明">What This Means</span></h3><p id="expText">Generating explanation...</p></div>
+    <button class="voice-btn" id="voiceBtn" onclick="readResult()">🔊 <span data-en="Read Results Aloud" data-zh="朗讀結果">Read Results Aloud</span></button>
+    <div class="advice-grid" id="adviceGrid"></div>
+    <div class="booking-section" id="bookingSection" style="display:none">
+      <h3>📅 <span data-en="Book an Appointment" data-zh="預約眼科">Book an Appointment</span></h3>
+      <p data-en="Book directly through the Hospital Authority system — no referral needed for initial assessment." data-zh="直接透過醫院管理局系統預約，初步評估毋需轉介。">Book directly through the Hospital Authority system — no referral needed for initial assessment.</p>
+      <a class="booking-btn" href="https://www.ha.org.hk/haho/ho/cad_ras/cad_ras_main.html" target="_blank" rel="noopener">
+        <span class="booking-btn-icon">🏥</span>
+        <span class="booking-btn-text">
+          <span class="booking-btn-title" data-en="HA Go — Online Booking" data-zh="醫健通 — 網上預約">HA Go — Online Booking</span>
+          <span class="booking-btn-sub" data-en="Hospital Authority official patient app" data-zh="醫院管理局官方病人應用程式">Hospital Authority official patient app</span>
+        </span>
+        <span style="margin-left:auto">→</span>
+      </a>
+      <a class="booking-btn" href="https://www.ha.org.hk/visitor/ha_visitor_index.asp?Content_ID=100147&Lang=ENG" target="_blank" rel="noopener">
+        <span class="booking-btn-icon">👁️</span>
+        <span class="booking-btn-text">
+          <span class="booking-btn-title" data-en="Eye Specialist Outpatient Info" data-zh="眼科專科門診資訊">Eye Specialist Outpatient Info</span>
+          <span class="booking-btn-sub" data-en="How to register at HA eye clinics" data-zh="如何於醫管局眼科診所登記">How to register at HA eye clinics</span>
+        </span>
+        <span style="margin-left:auto">→</span>
+      </a>
+      <a class="booking-btn" href="tel:23006555">
+        <span class="booking-btn-icon">📞</span>
+        <span class="booking-btn-text">
+          <span class="booking-btn-title" data-en="HA Hotline: 2300 6555" data-zh="醫管局熱線：2300 6555">HA Hotline: 2300 6555</span>
+          <span class="booking-btn-sub" data-en="Call for enquiries and appointments" data-zh="致電查詢及預約">Call for enquiries and appointments</span>
+        </span>
+        <span style="margin-left:auto">→</span>
+      </a>
+    </div>
+    <div class="clinics-section" id="clinicsSection">
+      <div class="clinics-hdr"><span style="font-size:22px">🏥</span><h3>Nearby Eye Clinics</h3></div>
+      <div id="clinicsContainer"><div class="clinics-loading"><div class="mini-spin"></div>Finding clinics near you...</div></div>
+    </div>
+    <button class="btn-restart" onclick="restartApp()">↺ Check Another Eye</button>
+  </div>
+</div>
+
+<script>
+const MODEL_URL = 'https://storage.googleapis.com/tm-model/RHr4EAfll/';
+const MODEL_URL_FALLBACK = 'https://teachablemachine.withgoogle.com/models/RHr4EAfll/';
+let tmModel = null, uploadedFile = null, modelCatProb = null, qaAnswers = {};
+let currentLang = 'en';
+let currentResultText = '';
+let speaking = false;
+
+// ── FONT SIZE ──
+function setFont(size) {
+  document.body.classList.remove('font-lg', 'font-xl');
+  if (size === 'lg') document.body.classList.add('font-lg');
+  if (size === 'xl') document.body.classList.add('font-xl');
+  ['fsm','flg','fxl'].forEach(id => document.getElementById(id).classList.remove('active'));
+  document.getElementById('f' + size).classList.add('active');
+}
+
+// ── LANGUAGE TOGGLE ──
+const T = {
+  en: {
+    heroTitle: 'Detect Cataracts <em>Early</em>,<br>Protect Your Vision',
+    heroSub: 'Upload a photo of your eye. Our AI will screen for cataract signs and guide you to the right care.',
+    step1:'Upload Photo', step2:'AI Scan', step3:'Questions', step4:'Results',
+    cardTitle:'Upload Eye Photo', cardSub:'A clear, well-lit close-up of your eye',
+    uploadTitle:'Tap to upload your eye photo', uploadHint:'Or drag and drop an image here',
+    tip1:'Use bright, even lighting', tip2:'Camera close to the eye', tip3:'Eye fully open & visible', tip4:'Hold steady, avoid blur',
+    chooseBtn:'📁 Choose Photo', changePhoto:'↺ Change Photo',
+    scanningText:'Scanning your eye photo...', scanningSub:'Using your trained Teachable Machine model',
+    as1:'⏳ Checking image is an eye...', as2:'⏳ Loading AI model...', as3:'🔬 Analysing image...', as4:'📊 Calculating risk...',
+    analyzeBtn:'🔬 Analyse My Eye',
+    disclaimer:'⚠️ For early screening only. Not a substitute for professional medical diagnosis. Always consult an eye doctor.',
+    qaIntroTitle:'A few quick questions',
+    qaIntroSub:'Your photo shows some signs worth investigating further. Please answer these questions for a more accurate assessment.',
+    submitBtn:'📊 Get My Results →',
+    modelInfo:'🤖 Analysed using your Teachable Machine model · Combined with symptom assessment',
+    riskUnit:'cataract risk',
+    restartBtn:'↺ Check Another Eye',
+    clinicsHdr:'Nearby Eye Clinics',
+    findingClinics:'Finding clinics near you...',
+    notEyeErr:"👁️ <strong>This doesn't look like an eye photo.</strong><br>Please upload a clear, close-up photo of your eye showing the iris and pupil.",
+    modelErr:'⚠️ Could not load AI model. Check your internet connection and try again.',
+    genExp:'Generating your personalised explanation...',
+  },
+  zh: {
+    heroTitle: '及早<em>發現</em>白內障，<br>保護您的視力',
+    heroSub: '上傳您的眼睛照片，我們的人工智能將為您篩查白內障跡象並指引您獲得適當治療。',
+    step1:'上傳照片', step2:'AI掃描', step3:'問題', step4:'結果',
+    cardTitle:'上傳眼睛照片', cardSub:'請上傳清晰、光線充足的眼睛近照',
+    uploadTitle:'點擊上傳您的眼睛照片', uploadHint:'或將圖片拖放至此處',
+    tip1:'使用明亮均勻的燈光', tip2:'鏡頭靠近眼睛', tip3:'眼睛完全張開可見', tip4:'保持穩定，避免模糊',
+    chooseBtn:'📁 選擇照片', changePhoto:'↺ 更換照片',
+    scanningText:'正在掃描您的眼睛照片...', scanningSub:'使用您訓練的 Teachable Machine 模型',
+    as1:'⏳ 確認圖片是眼睛...', as2:'⏳ 載入 AI 模型...', as3:'🔬 分析圖片...', as4:'📊 計算風險...',
+    analyzeBtn:'🔬 分析我的眼睛',
+    disclaimer:'⚠️ 僅供初步篩查，不能替代專業醫療診斷。請務必諮詢眼科醫生。',
+    qaIntroTitle:'幾個簡短問題',
+    qaIntroSub:'您的照片顯示一些值得進一步調查的跡象。請回答以下問題以獲得更準確的評估。',
+    submitBtn:'📊 獲取我的結果 →',
+    modelInfo:'🤖 使用您的 Teachable Machine 模型分析 · 結合症狀評估',
+    riskUnit:'白內障風險',
+    restartBtn:'↺ 檢查另一隻眼睛',
+    clinicsHdr:'附近眼科診所',
+    findingClinics:'正在尋找您附近的診所...',
+    notEyeErr:'👁️ <strong>這似乎不是眼睛照片。</strong><br>請上傳清晰的眼睛近照，顯示虹膜和瞳孔。',
+    modelErr:'⚠️ 無法載入 AI 模型。請檢查網路連接後重試。',
+    genExp:'正在生成您的個人化說明...',
+  }
+};
+
+const QS_EN = [
+  { text:'Do you experience blurry or cloudy vision when reading or watching TV?', opts:['Yes, quite often','Sometimes','Rarely','No, not at all'], w:[.22,.12,.03,-.08] },
+  { text:'Do bright lights or headlights cause more glare or discomfort than before?', opts:['Yes, a lot more','Somewhat more','A little','No change'], w:[.18,.10,.03,-.05] },
+  { text:'Have colors started to look faded, yellowed, or less vivid?', opts:['Yes, noticeably','A little bit','Not sure','No, colors look fine'], w:[.18,.09,.04,-.05] },
+  { text:'Has your night vision or vision in dim lighting gotten worse?', opts:['Much worse','A bit worse','About the same','Actually better'], w:[.18,.09,.0,-.04] },
+  { text:'How old are you?', opts:['Under 55','55–65','66–75','Over 75'], w:[-.04,.07,.14,.20] }
+];
+const QS_ZH = [
+  { text:'您在閱讀或看電視時是否出現視力模糊或混濁的情況？', opts:['是，經常如此','有時候','很少','完全沒有'], w:[.22,.12,.03,-.08] },
+  { text:'與以前相比，強光或車頭燈是否令您感到更多眩光或不適？', opts:['是，明顯增加','有些增加','略有增加','沒有變化'], w:[.18,.10,.03,-.05] },
+  { text:'顏色看起來是否已開始變得暗淡、泛黃或不那麼鮮豔？', opts:['是，明顯感覺到','有一點','不確定','沒有，顏色正常'], w:[.18,.09,.04,-.05] },
+  { text:'您的夜間視力或在昏暗光線下的視力是否有所下降？', opts:['明顯變差','稍微變差','大致相同','實際上更好'], w:[.18,.09,.0,-.04] },
+  { text:'您的年齡是？', opts:['55歲以下','55–65歲','66–75歲','75歲以上'], w:[-.04,.07,.14,.20] }
+];
+
+function getQS() { return currentLang === 'zh' ? QS_ZH : QS_EN; }
+function t(key) { return T[currentLang][key] || T.en[key]; }
+
+function toggleLang() {
+  currentLang = currentLang === 'en' ? 'zh' : 'en';
+  document.getElementById('langBtn').textContent = currentLang === 'en' ? '中文' : 'EN';
+  document.getElementById('langBtn').classList.toggle('active', currentLang === 'zh');
+  applyLang();
+}
+
+function applyLang() {
+  const l = currentLang;
+  // Hero
+  document.querySelector('.hero h1').innerHTML = T[l].heroTitle;
+  document.querySelector('.hero p').textContent = T[l].heroSub;
+  // Steps
+  ['step1','step2','step3','step4'].forEach((id,i) => {
+    document.querySelector('#'+id+' .step-label').textContent = T[l]['step'+(i+1)];
+  });
+  // Upload card
+  document.querySelector('.card-title').textContent = T[l].cardTitle;
+  document.querySelector('.card-subtitle').textContent = T[l].cardSub;
+  document.querySelector('.upload-title').textContent = T[l].uploadTitle;
+  document.querySelector('.upload-hint').textContent = T[l].uploadHint;
+  const tips = document.querySelectorAll('.tip');
+  [T[l].tip1,T[l].tip2,T[l].tip3,T[l].tip4].forEach((txt,i) => { if(tips[i]) tips[i].lastChild.textContent = txt; });
+  document.querySelector('.upload-btn').innerHTML = T[l].chooseBtn;
+  const retake = document.querySelector('.btn-retake');
+  if(retake) retake.textContent = T[l].changePhoto;
+  document.querySelector('.analyzing-text').textContent = T[l].scanningText;
+  document.querySelector('.analyzing-sub').textContent = T[l].scanningSub;
+  document.getElementById('analyzeBtn').innerHTML = T[l].analyzeBtn;
+  document.querySelector('.disclaimer').textContent = T[l].disclaimer;
+  // QA intro
+  document.querySelector('.qa-intro-text strong').textContent = T[l].qaIntroTitle;
+  // Model info
+  const mi = document.querySelector('.model-info');
+  if(mi) mi.textContent = T[l].modelInfo;
+  // Risk unit
+  const ru = document.querySelector('.gauge-unit');
+  if(ru) ru.textContent = T[l].riskUnit;
+  // data-en/data-zh elements
+  document.querySelectorAll('[data-en]').forEach(el => {
+    el.textContent = el.getAttribute('data-' + l) || el.getAttribute('data-en');
+  });
+  // Clinics header
+  const ch = document.querySelector('.clinics-hdr h3');
+  if(ch) ch.innerHTML = '🏥 ' + T[l].clinicsHdr;
+  // Restart
+  const rb = document.querySelector('.btn-restart');
+  if(rb) rb.textContent = T[l].restartBtn;
+}
+
+// ── STEPS ──
+function setStep(n) {
+  for (let i = 1; i <= 4; i++) {
+    const el = document.getElementById('step' + i);
+    el.className = 'step';
+    const dot = el.querySelector('.step-dot');
+    if (i < n) { el.classList.add('done'); dot.textContent = '✓'; }
+    else { dot.textContent = i; }
+    if (i === n) el.classList.add('active');
+  }
+}
+
+// ── FILE UPLOAD ──
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+fileInput.addEventListener('change', e => { if (e.target.files[0]) handleFile(e.target.files[0]); });
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+dropZone.addEventListener('drop', e => { e.preventDefault(); dropZone.classList.remove('dragover'); if (e.dataTransfer.files[0]) handleFile(e.dataTransfer.files[0]); });
+
+function handleFile(file) {
+  if (!file.type.startsWith('image/')) return;
+  uploadedFile = file;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('previewImg').src = e.target.result;
+    document.getElementById('previewName').textContent = file.name;
+    dropZone.style.display = 'none';
+    document.getElementById('previewWrap').style.display = 'block';
+    document.getElementById('analyzeBtn').disabled = false;
+    document.getElementById('errorBox').style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+}
+
+function resetUpload() {
+  uploadedFile = null; fileInput.value = '';
+  dropZone.style.display = 'block';
+  document.getElementById('previewWrap').style.display = 'none';
+  document.getElementById('analyzeBtn').disabled = true;
+}
+
+// ── LOAD TM MODEL ──
+async function loadModel() {
+  if (tmModel) return tmModel;
+  try {
+    // Try local files first (when hosted on GitHub Pages)
+    tmModel = await tmImage.load(MODEL_URL + 'model.json', MODEL_URL + 'metadata.json');
+    console.log('Model loaded from local files');
+  } catch(e) {
+    // Fallback to Google Storage (direct Teachable Machine URL)
+    console.warn('Local load failed, trying Google Storage...', e.message);
+    tmModel = await tmImage.load(MODEL_URL_FALLBACK + 'model.json', MODEL_URL_FALLBACK + 'metadata.json');
+    console.log('Model loaded from Google Storage');
+  }
+  return tmModel;
+}
+
+// ── EYE VALIDATION ──
+function imgToBase64(imgEl) {
+  const canvas = document.createElement('canvas');
+  canvas.width = imgEl.naturalWidth || imgEl.width;
+  canvas.height = imgEl.naturalHeight || imgEl.height;
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(imgEl, 0, 0);
+  return canvas.toDataURL('image/jpeg', 0.85).split(',')[1];
+}
+
+// Client-side eye validation — checks pixel characteristics of eye photos
+// Eyes have: dark circular pupil in center, colored iris ring, white sclera
+function validateIsEyePhoto(imgEl) {
+  return new Promise(resolve => {
+    const SIZE = 128;
+    const canvas = document.createElement('canvas');
+    canvas.width = SIZE; canvas.height = SIZE;
+    const ctx = canvas.getContext('2d');
+    ctx.drawImage(imgEl, 0, 0, SIZE, SIZE);
+    const data = ctx.getImageData(0, 0, SIZE, SIZE).data;
+    const n = SIZE * SIZE;
+
+    // Helper: get pixel at (x,y)
+    const px = (x, y) => {
+      const i = (y * SIZE + x) * 4;
+      return { r: data[i], g: data[i+1], b: data[i+2] };
+    };
+
+    // 1. Check center region is significantly darker than surroundings (pupil)
+    let centerDark = 0, ringBright = 0;
+    const cr = Math.floor(SIZE * 0.15); // center radius ~15%
+    const rr1 = Math.floor(SIZE * 0.2);  // inner ring
+    const rr2 = Math.floor(SIZE * 0.42); // outer ring
+    const cx = SIZE / 2, cy = SIZE / 2;
+    let centerCount = 0, ringCount = 0;
+
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        const dist = Math.sqrt((x-cx)**2 + (y-cy)**2);
+        const p = px(x, y);
+        const lum = 0.299*p.r + 0.587*p.g + 0.114*p.b;
+        if (dist < cr) { centerDark += lum; centerCount++; }
+        if (dist >= rr1 && dist < rr2) { ringBright += lum; ringCount++; }
+      }
+    }
+    const avgCenter = centerDark / centerCount;
+    const avgRing = ringBright / ringCount;
+
+    // 2. Check overall image is not a flat/uniform color (screenshots, slides)
+    let rSum=0, gSum=0, bSum=0, rVar=0, gVar=0, bVar=0;
+    for (let i = 0; i < n*4; i+=4) {
+      rSum += data[i]; gSum += data[i+1]; bSum += data[i+2];
+    }
+    const rMean=rSum/n, gMean=gSum/n, bMean=bSum/n;
+    for (let i = 0; i < n*4; i+=4) {
+      rVar += (data[i]-rMean)**2;
+      gVar += (data[i+1]-gMean)**2;
+      bVar += (data[i+2]-bMean)**2;
+    }
+    const variance = (rVar + gVar + bVar) / (3 * n);
+
+    // 3. Check white/sclera region exists (high brightness in corners)
+    let cornerBright = 0, cornerCount = 0;
+    const corners = [{x:0,y:0},{x:SIZE-1,y:0},{x:0,y:SIZE-1},{x:SIZE-1,y:SIZE-1}];
+    for (let y = 0; y < SIZE; y++) {
+      for (let x = 0; x < SIZE; x++) {
+        const dist = Math.sqrt((x-cx)**2 + (y-cy)**2);
+        if (dist > SIZE * 0.38) {
+          const p = px(x, y);
+          cornerBright += 0.299*p.r + 0.587*p.g + 0.114*p.b;
+          cornerCount++;
+        }
+      }
+    }
+    const avgCorner = cornerBright / cornerCount;
+
+    // 4. Check image is not mostly white/light (document, slide)
+    const isDocument = rMean > 200 && gMean > 200 && bMean > 200;
+
+    // 5. Check image has enough color variation (not grayscale flat)
+    const hasVariance = variance > 400;
+
+    // Eye scoring:
+    // - Center should be darker than ring (pupil is dark)
+    // - Enough variance (not a flat slide)
+    // - Not a white document
+    // - Some bright regions in outer area (sclera)
+    const pupilDarker = avgCenter < avgRing - 15;
+    const hasSclera = avgCorner > 100;
+    const score = (pupilDarker ? 2 : 0) + (hasVariance ? 1 : 0) + (!isDocument ? 1 : 0) + (hasSclera ? 1 : 0);
+
+    console.log('Eye validation:', { avgCenter, avgRing, variance, avgCorner, isDocument, pupilDarker, hasSclera, score });
+
+    // Need score >= 3 out of 5 to pass as eye
+    resolve(score >= 3);
+  });
+}
+
+// ── ANALYZE ──
+async function analyzeImage() {
+  document.getElementById('analyzeBtn').style.display = 'none';
+  document.getElementById('analyzingSpinner').style.display = 'block';
+  document.getElementById('errorBox').style.display = 'none';
+  setStep(2);
+  const imgEl = document.getElementById('previewImg');
+  try {
+    // Step 1: pixel-level eye check (fast, no network needed)
+    document.getElementById('as1').className = 'astep active';
+    document.getElementById('as1').textContent = t('as1');
+    const pixelCheck = await validateIsEyePhoto(imgEl);
+    if (!pixelCheck) {
+      document.getElementById('analyzingSpinner').style.display = 'none';
+      document.getElementById('analyzeBtn').style.display = 'flex';
+      document.getElementById('analyzeBtn').disabled = false;
+      const eb = document.getElementById('errorBox');
+      eb.style.display = 'block'; eb.innerHTML = t('notEyeErr');
+      setStep(1); return;
+    }
+    document.getElementById('as1').className = 'astep done';
+    document.getElementById('as1').textContent = '✓ ' + (currentLang === 'zh' ? '圖片格式正常' : 'Image format OK');
+
+    // Step 2: load model
+    document.getElementById('as2').className = 'astep active';
+    document.getElementById('as2').textContent = t('as2');
+    const model = await loadModel();
+    document.getElementById('as2').className = 'astep done';
+    document.getElementById('as2').textContent = '✓ ' + (currentLang === 'zh' ? '模型已載入' : 'Model loaded');
+
+    // Step 3: predict
+    document.getElementById('as3').className = 'astep active';
+    document.getElementById('as3').textContent = t('as3');
+    const preds = await model.predict(imgEl);
+    console.log('TM predictions:', preds);
+    document.getElementById('as3').className = 'astep done';
+    document.getElementById('as3').textContent = '✓ ' + (currentLang === 'zh' ? '圖片已分析' : 'Image analysed');
+
+    // Step 4: score + confidence check
+    document.getElementById('as4').className = 'astep active';
+    document.getElementById('as4').textContent = t('as4');
+    await new Promise(r => setTimeout(r, 500));
+
+    let catProb = null;
+    preds.forEach(p => {
+      const lbl = p.className.toLowerCase().trim();
+      if (lbl.includes('cataract') || lbl.includes('cat') || lbl === '0' || lbl === 'positive') catProb = p.probability;
+    });
+    if (catProb === null && preds.length === 2) catProb = preds[0].probability;
+    if (catProb === null) catProb = preds[0].probability;
+
+    // KEY CHECK: if model is uncertain (40%–60%), the image is likely not a real eye photo
+    // Real eye photos give a strong signal in one direction
+    const maxConf = Math.max(...preds.map(p => p.probability));
+    if (maxConf < 0.60) {
+      document.getElementById('analyzingSpinner').style.display = 'none';
+      document.getElementById('analyzeBtn').style.display = 'flex';
+      document.getElementById('analyzeBtn').disabled = false;
+      const eb = document.getElementById('errorBox');
+      eb.style.display = 'block';
+      eb.innerHTML = currentLang === 'zh'
+        ? '👁️ <strong>無法識別為眼睛照片。</strong><br>請上傳清晰的眼睛近照，顯示虹膜和瞳孔，確保光線充足。'
+        : '👁️ <strong>Could not recognise this as an eye photo.</strong><br>Please upload a clear, close-up photo of your eye with good lighting, showing the iris and pupil clearly.';
+      setStep(1); return;
+    }
+
+    document.getElementById('as4').className = 'astep done';
+    document.getElementById('as4').textContent = '✓ ' + (currentLang === 'zh' ? '風險評分已準備好' : 'Risk score ready');
+    modelCatProb = catProb;
+    await new Promise(r => setTimeout(r, 400));
+    document.getElementById('analyzingSpinner').style.display = 'none';
+
+    if (catProb >= 0.70) showResults(catProb, []);
+    else showQA();
+
+  } catch(err) {
+    document.getElementById('analyzingSpinner').style.display = 'none';
+    document.getElementById('analyzeBtn').style.display = 'flex';
+    document.getElementById('analyzeBtn').disabled = false;
+    const eb = document.getElementById('errorBox');
+    eb.style.display = 'block'; eb.textContent = t('modelErr') + ' (' + err.message + ')';
+    setStep(1);
+  }
+}
+
+// ── Q&A ──
+function showQA() {
+  document.getElementById('uploadSection').style.display = 'none';
+  document.getElementById('qaSection').style.display = 'block';
+  setStep(3); qaAnswers = {};
+  const QS = getQS();
+  document.querySelector('.qa-intro-text strong').textContent = t('qaIntroTitle');
+  document.getElementById('qContainer').innerHTML = QS.map((q,qi) => `
+    <div class="qcard" id="qc${qi}">
+      <div class="q-num">${currentLang === 'zh' ? '問題' : 'Question'} ${qi+1} / ${QS.length}</div>
+      <div class="q-text">${q.text}</div>
+      <div class="q-opts">${q.opts.map((o,oi) => `<button class="q-opt" onclick="pickOpt(${qi},${oi},this)">${o}</button>`).join('')}</div>
+    </div>`).join('');
+  document.getElementById('submitBtn').innerHTML = t('submitBtn');
+  document.getElementById('submitBtn').disabled = true;
+}
+
+function pickOpt(qi, oi, btn) {
+  document.querySelectorAll(`#qc${qi} .q-opt`).forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  document.getElementById('qc'+qi).classList.add('answered');
+  qaAnswers[qi] = oi;
+  const QS = getQS();
+  document.getElementById('submitBtn').disabled = !QS.every((_,i) => qaAnswers[i] !== undefined);
+}
+
+async function submitAnswers() {
+  document.getElementById('submitBtn').disabled = true;
+  document.getElementById('submitBtn').innerHTML = currentLang === 'zh' ? '⏳ 計算中...' : '⏳ Calculating...';
+  const QS = getQS();
+  let delta = 0;
+  QS.forEach((q,i) => { if (qaAnswers[i] !== undefined) delta += q.w[qaAnswers[i]]; });
+  const combined = Math.max(0.03, Math.min(0.97, modelCatProb * 0.60 + (modelCatProb + delta) * 0.40));
+  await new Promise(r => setTimeout(r, 700));
+  showResults(combined, QS.map((q,i) => ({ q: q.text, a: q.opts[qaAnswers[i]] })));
+}
+
+// ── RESULTS ──
+async function showResults(risk, qa) {
+  document.getElementById('uploadSection').style.display = 'none';
+  document.getElementById('qaSection').style.display = 'none';
+  document.getElementById('resultSection').style.display = 'block';
+  setStep(4); window.scrollTo({ top:0, behavior:'smooth' });
+
+  const pct = Math.round(risk * 100);
+  const tier = pct >= 65 ? 'high' : pct >= 35 ? 'medium' : 'low';
+  const clr = tier === 'high' ? '#e05252' : tier === 'medium' ? '#f0a500' : '#2ea878';
+
+  document.getElementById('resBanner').className = 'result-banner ' + tier;
+  document.getElementById('gaugePath').style.stroke = clr;
+  document.querySelector('.gauge-unit').textContent = t('riskUnit');
+
+  const cfg = {
+    en: {
+      high:  { emoji:'⚠️', label:'High Cataract Risk', sub:'Strong signs detected — please see a doctor soon', cap:'Seek specialist consultation promptly' },
+      medium:{ emoji:'🔶', label:'Moderate Risk — Early Signs', sub:'Some indicators present — monitoring advised', cap:'Book an eye check-up within 1–3 months' },
+      low:   { emoji:'✅', label:'Low Cataract Risk', sub:'No strong indicators detected at this time', cap:'Continue with annual eye check-ups' }
+    },
+    zh: {
+      high:  { emoji:'⚠️', label:'白內障高風險', sub:'發現明顯跡象 — 請盡快就醫', cap:'請立即尋求眼科專科醫生診治' },
+      medium:{ emoji:'🔶', label:'中等風險 — 早期跡象', sub:'存在部分指標 — 建議監測', cap:'請在1至3個月內預約眼科檢查' },
+      low:   { emoji:'✅', label:'白內障低風險', sub:'目前未發現明顯指標', cap:'請繼續每年進行眼科定期檢查' }
+    }
+  }[currentLang][tier];
+
+  document.getElementById('resEmoji').textContent = cfg.emoji;
+  document.getElementById('resLabel').textContent = cfg.label;
+  document.getElementById('resSub').textContent   = cfg.sub;
+  document.getElementById('gaugeCap').textContent  = cfg.cap;
+
+  // Animate gauge
+  const gp = document.getElementById('gaugePath'), gn = document.getElementById('gaugeNum');
+  let t0 = null;
+  (function anim(ts) {
+    if (!t0) t0 = ts;
+    const p = Math.min((ts-t0)/1400, 1), e = 1-Math.pow(1-p,3);
+    gp.style.strokeDashoffset = 251.2 - 251.2*(pct/100)*e;
+    gn.textContent = Math.round(pct*e) + '%';
+    if (p < 1) requestAnimationFrame(anim);
+  })(performance.now());
+
+  // LLM explanation
+  document.getElementById('expText').textContent = t('genExp');
+  getLLMExplanation(pct, tier, qa).then(txt => {
+    document.getElementById('expText').textContent = txt;
+    currentResultText = `${cfg.label}. ${pct}% ${t('riskUnit')}. ${txt} ${cfg.cap}.`;
+  });
+
+  // Advice cards
+  const advice = {
+    en: {
+      high:  [{i:'👨‍⚕️',t:'See a Specialist',d:'Book with an ophthalmologist as soon as possible.'},{i:'🏥',t:'Public Hospital',d:'Register at your nearest HA eye clinic.'},{i:'🕶️',t:'Wear UV Sunglasses',d:'Protect your lens from further sun damage.'},{i:'💡',t:'Improve Lighting',d:'Use bright warm lighting at home to compensate.'}],
+      medium:[{i:'📅',t:'Book a Check-Up',d:'See an optometrist within the next 1–3 months.'},{i:'🥦',t:'Eye-Healthy Diet',d:'Leafy greens, eggs & citrus — vitamins C & E.'},{i:'🕶️',t:'Wear Sunglasses',d:'UV protection outdoors guards your lens.'},{i:'📝',t:'Track Symptoms',d:'Note any vision changes and share at your visit.'}],
+      low:   [{i:'📅',t:'Annual Eye Exams',d:'Keep yearly check-ups to catch future changes.'},{i:'🥗',t:'Healthy Habits',d:'Balanced diet & no smoking protects eye health.'},{i:'💡',t:'Good Lighting',d:'Work & read in well-lit spaces to reduce strain.'},{i:'🎉',t:'Great News!',d:'No strong cataract signs found. Keep it up!'}]
+    },
+    zh: {
+      high:  [{i:'👨‍⚕️',t:'立即求醫',d:'盡快預約眼科醫生進行正式診斷。'},{i:'🏥',t:'公立醫院',d:'到最近的醫管局眼科診所登記。'},{i:'🕶️',t:'佩戴UV太陽眼鏡',d:'保護眼睛晶狀體免受紫外線傷害。'},{i:'💡',t:'改善照明',d:'在家使用明亮溫暖的燈光以補償視力不足。'}],
+      medium:[{i:'📅',t:'預約檢查',d:'在未來1至3個月內看視光師或普通科醫生。'},{i:'🥦',t:'護眼飲食',d:'多吃深綠色蔬菜、雞蛋和柑橘類水果。'},{i:'🕶️',t:'佩戴太陽眼鏡',d:'戶外紫外線防護可保護眼睛晶狀體。'},{i:'📝',t:'記錄症狀',d:'記錄任何視力變化並在下次就診時告知醫生。'}],
+      low:   [{i:'📅',t:'每年眼科檢查',d:'保持每年定期檢查，及早發現未來的變化。'},{i:'🥗',t:'健康生活習慣',d:'均衡飲食及戒煙有助保護長期眼部健康。'},{i:'💡',t:'良好照明',d:'在光線充足的環境下工作和閱讀以減少眼睛疲勞。'},{i:'🎉',t:'好消息！',d:'未發現明顯白內障跡象，請繼續保持健康習慣！'}]
+    }
+  }[currentLang][tier];
+  document.getElementById('adviceGrid').innerHTML = advice.map(a => `<div class="advice-item"><div class="advice-icon">${a.i}</div><div class="advice-title">${a.t}</div><div class="advice-text">${a.d}</div></div>`).join('');
+
+  // Show booking + clinics for high/medium
+  if (tier === 'high' || tier === 'medium') {
+    document.getElementById('bookingSection').style.display = 'block';
+    document.getElementById('clinicsSection').style.display = 'block';
+    loadClinics();
+  }
+
+  // Apply language to data-en/zh elements
+  document.querySelectorAll('[data-en]').forEach(el => {
+    el.textContent = el.getAttribute('data-' + currentLang) || el.getAttribute('data-en');
+  });
+}
+
+// ── VOICE READOUT ──
+function readResult() {
+  if (!currentResultText) return;
+  if (speaking) { speechSynthesis.cancel(); speaking = false; document.getElementById('voiceBtn').classList.remove('speaking'); return; }
+
+  const utterance = new SpeechSynthesisUtterance(currentResultText);
+  utterance.lang = currentLang === 'zh' ? 'zh-HK' : 'en-US';
+  utterance.rate = 0.85;
+  utterance.pitch = 1;
+
+  utterance.onstart = () => { speaking = true; document.getElementById('voiceBtn').classList.add('speaking'); document.getElementById('voiceBtn').querySelector('span').textContent = currentLang === 'zh' ? '停止朗讀' : 'Stop Reading'; };
+  utterance.onend = utterance.onerror = () => { speaking = false; document.getElementById('voiceBtn').classList.remove('speaking'); document.getElementById('voiceBtn').querySelector('span').textContent = currentLang === 'zh' ? '朗讀結果' : 'Read Results Aloud'; };
+
+  speechSynthesis.speak(utterance);
+}
+
+// ── LLM EXPLANATION ──
+async function getLLMExplanation(pct, tier, qa) {
+  const qaText = qa.length ? 'Symptom answers:\n' + qa.map(p=>`- ${p.q}: ${p.a}`).join('\n') : 'Result based on image analysis alone.';
+  const lang = currentLang === 'zh' ? 'Traditional Chinese (繁體中文)' : 'plain English';
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST', headers:{'Content-Type':'application/json'},
+      body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000,
+        messages:[{ role:'user', content:`You are a warm, friendly health assistant helping a Hong Kong elderly person understand their cataract screening result. Reply in ${lang}.\n\nRisk: ${pct}% (${tier})\n${qaText}\n\nWrite 2–3 sentences: what the result means, one key factor, and the single most important next step. Under 75 words. Reassuring but honest.` }]
+      })
+    });
+    const d = await res.json();
+    return d.content?.[0]?.text || fallback(pct,tier);
+  } catch { return fallback(pct,tier); }
+}
+
+function fallback(pct,tier) {
+  if (currentLang === 'zh') {
+    if (tier==='high') return `您的眼睛照片顯示白內障機率為 ${pct}%，視覺混濁跡象與白內障症狀相符。請盡快預約眼科專科醫生進行正式診斷。`;
+    if (tier==='medium') return `您的結果顯示 ${pct}% 的風險，有一些值得監測的早期指標。輕微視力模糊或對光線敏感可能是早期白內障的跡象。建議在未來1至3個月內安排眼科檢查。`;
+    return `您的結果為 ${pct}%，目前白內障風險較低。根據照片和您的回答，您的眼睛看起來相對清晰。請繼續每年定期進行眼科檢查。`;
+  }
+  if (tier==='high') return `Your eye photo indicates a ${pct}% probability of significant cataract development. The visual cloudiness detected is consistent with cataracts that need attention. Please book an appointment with an eye specialist as soon as possible.`;
+  if (tier==='medium') return `Your result shows a ${pct}% risk with some early indicators worth monitoring. Mild blurriness or light sensitivity can be early cataract signs. We recommend scheduling an eye check-up within the next 1–3 months.`;
+  return `Your result of ${pct}% suggests a low likelihood of cataracts right now. Your eye appears relatively clear based on both the photo and your answers. Keep up with annual eye check-ups to stay ahead of any future changes.`;
+}
+
+// ── CLINICS ──
+async function loadClinics() {
+  const c = document.getElementById('clinicsContainer');
+  c.innerHTML = `<div class="clinics-loading"><div class="mini-spin"></div>${t('findingClinics')}</div>`;
+  if (!navigator.geolocation) { fallbackClinics(c); return; }
+  navigator.geolocation.getCurrentPosition(async pos => {
+    try {
+      const res = await fetch('https://api.anthropic.com/v1/messages', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body: JSON.stringify({ model:'claude-sonnet-4-20250514', max_tokens:1000,
+          messages:[{ role:'user', content:`I am at ${pos.coords.latitude.toFixed(4)}, ${pos.coords.longitude.toFixed(4)}. List 3 nearest eye clinics or ophthalmology departments in Hong Kong. Return ONLY a JSON array with fields: name, address, type, distance, mapUrl (Google Maps URL). No extra text.` }]
+        })
+      });
+      const d = await res.json();
+      const clinics = JSON.parse((d.content?.[0]?.text||'[]').replace(/```json|```/g,'').trim());
+      renderClinics(clinics, c);
+    } catch { fallbackClinics(c); }
+  }, () => fallbackClinics(c), { timeout:6000 });
+}
+
+function renderClinics(clinics, c) {
+  if (!clinics?.length) { fallbackClinics(c); return; }
+  c.innerHTML = clinics.map((cl,i) => `
+    <a class="clinic-card" href="${cl.mapUrl||'#'}" target="_blank" rel="noopener">
+      <div class="clinic-num">${i+1}</div>
+      <div class="clinic-info">
+        <div class="clinic-name">${cl.name}</div>
+        <div class="clinic-addr">📍 ${cl.address}</div>
+        <div class="clinic-meta"><span class="clinic-tag">${cl.type}</span>${cl.distance?`<span class="clinic-tag">${cl.distance}</span>`:''}</div>
+      </div>
+      <div class="clinic-arrow">→</div>
+    </a>`).join('');
+}
+
+function fallbackClinics(c) {
+  renderClinics([
+    { name:'Hong Kong Eye Hospital 香港眼科醫院', address:'147K Argyle Street, Kowloon City', type:'Public Hospital', distance:'HA Specialist', mapUrl:'https://www.google.com/maps/search/?api=1&query=Hong+Kong+Eye+Hospital' },
+    { name:'Queen Mary Hospital — Eye Clinic 瑪麗醫院眼科', address:'102 Pok Fu Lam Road, HK Island', type:'Public Hospital', distance:'HA Hospital', mapUrl:'https://www.google.com/maps/search/?api=1&query=Queen+Mary+Hospital+Eye+Clinic+Hong+Kong' },
+    { name:'Prince of Wales Hospital — Ophthalmology 威爾斯親王醫院眼科', address:'30-32 Ngan Shing Street, Sha Tin', type:'Public Hospital', distance:'HA Hospital', mapUrl:'https://www.google.com/maps/search/?api=1&query=Prince+of+Wales+Hospital+Ophthalmology+Sha+Tin' }
+  ], c);
+}
+
+// ── RESTART ──
+function restartApp() {
+  uploadedFile=null; modelCatProb=null; qaAnswers={}; fileInput.value='';
+  currentResultText=''; speaking=false; speechSynthesis.cancel();
+  dropZone.style.display='block';
+  document.getElementById('previewWrap').style.display='none';
+  document.getElementById('analyzeBtn').style.display='flex';
+  document.getElementById('analyzeBtn').disabled=true;
+  document.getElementById('analyzingSpinner').style.display='none';
+  document.getElementById('errorBox').style.display='none';
+  document.getElementById('bookingSection').style.display='none';
+  document.getElementById('clinicsSection').style.display='none';
+  document.getElementById('voiceBtn').classList.remove('speaking');
+  [['as1',t('as1')],['as2',t('as2')],['as3',t('as3')],['as4',t('as4')]].forEach(([id,txt],i)=>{
+    const el=document.getElementById(id); el.className=i===0?'astep active':'astep'; el.textContent=txt;
+  });
+  document.getElementById('uploadSection').style.display='block';
+  document.getElementById('qaSection').style.display='none';
+  document.getElementById('resultSection').style.display='none';
+  setStep(1); window.scrollTo({top:0,behavior:'smooth'});
+}
+</script>
+</body>
+</html>
